@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="A wireframe experiment showing how engagement changes an algorithmic feed."
+    />
+    <title>Please Don’t Feed the Algorithm</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="feed-panel" aria-labelledby="page-title">
+        <header class="feed-header">
+          <div>
+            <p class="eyebrow">Behavior experiment</p>
+            <h1 id="page-title">Please Don’t Feed the Algorithm</h1>
+            <p class="intro">
+              Open posts and react to them. Watch the mix of recommendations change.
+            </p>
+          </div>
+          <button id="reset-button" type="button">Reset</button>
+        </header>
+
+        <div id="feed-view" class="view" aria-live="polite">
+          <div class="feed-label-row">
+            <h2>Your feed</h2>
+            <span id="feed-count">0 cards</span>
+          </div>
+          <div id="feed-list" class="feed-list"></div>
+          <p id="loading-label" class="loading-label">Scroll for more recommendations</p>
+        </div>
+
+        <article id="detail-view" class="view detail-view" hidden aria-labelledby="detail-title">
+          <p id="detail-category" class="category-label"></p>
+          <h2 id="detail-title"></h2>
+          <div class="placeholder-content" aria-label="Placeholder post content">
+            <div></div>
+            <div></div>
+            <div></div>
+            <div></div>
+          </div>
+          <p>
+            This is a placeholder detail view. The algorithm has recorded that you opened
+            this post.
+          </p>
+          <div class="detail-actions">
+            <button id="like-button" type="button">Like</button>
+            <button id="not-interested-button" type="button">Not interested</button>
+            <button id="back-button" type="button">Back to feed</button>
+          </div>
+        </article>
+      </section>
+
+      <aside class="creature-panel" aria-labelledby="creature-title">
+        <div class="creature-box" aria-hidden="true">
+          <span>Algorithm Creature</span>
+        </div>
+
+        <div class="creature-heading">
+          <div>
+            <p class="eyebrow">Live status</p>
+            <h2 id="creature-title">Algorithm Creature</h2>
+          </div>
+          <span id="mood-badge" class="mood-badge">Happy</span>
+        </div>
+
+        <dl class="stats-list">
+          <div>
+            <dt>Current mood</dt>
+            <dd id="mood-value">Happy</dd>
+          </div>
+          <div>
+            <dt>Total data points</dt>
+            <dd id="data-points">0</dd>
+          </div>
+        </dl>
+
+        <section class="recommendations" aria-labelledby="recommendation-title">
+          <h3 id="recommendation-title">Current recommendations</h3>
+          <div id="recommendation-list"></div>
+        </section>
+
+        <p class="panel-note">
+          Opening a post adds 1 data point. A reaction adds 2. Ten quiet seconds makes
+          the creature sad.
+        </p>
+      </aside>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>
