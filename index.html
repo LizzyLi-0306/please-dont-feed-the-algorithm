@@ -5,20 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="An interactive experiment showing how everyday engagement changes an algorithmic feed."
+      content="An interactive educational simulation exploring how attention, behavioral data, and recommendation algorithms shape our social media experience."
     />
+    <meta name="author" content="Sixuan Li and Yu Chen" />
     <title>Please Don’t Feed the Algorithm</title>
-    <link rel="stylesheet" href="style.css?v=6" />
+    <link rel="stylesheet" href="style.css?v=7" />
+    <link rel="stylesheet" href="step9.css?v=1" />
   </head>
   <body>
     <main class="app-shell">
       <section class="feed-panel" aria-labelledby="page-title">
         <header class="feed-header">
           <div>
-            <p class="eyebrow">A tiny feed with a big appetite</p>
+            <p class="eyebrow">An attention experiment</p>
             <h1 id="page-title">Please Don’t Feed the Algorithm</h1>
-            <p class="intro">
-              Browse, react, and notice how every small choice changes what comes next.
+            <p class="intro">Browse as you normally would.</p>
+            <p class="privacy-note">
+              For this simulation, interactions and time spent viewing posts are measured
+              locally in your browser. No personal information is collected or transmitted.
             </p>
           </div>
           <div class="header-actions">
@@ -26,10 +30,7 @@
               <input id="category-toggle" type="checkbox" />
               <span>Show categories</span>
             </label>
-            <div class="experiment-actions">
-              <button id="end-experiment-button" type="button">End Experiment</button>
-              <button id="reset-button" class="secondary-button" type="button">Reset</button>
-            </div>
+            <button id="reset-button" class="quiet-button" type="button">Reset experiment</button>
           </div>
         </header>
 
@@ -149,130 +150,94 @@
               </g>
             </g>
           </svg>
-          <span id="creature-stage-label" class="creature-stage-label">Baby · Neutral</span>
+          <span id="creature-stage-label" class="visually-hidden">Baby · Neutral</span>
         </div>
 
         <div class="creature-heading">
           <div>
-            <p class="eyebrow">Live status</p>
+            <p class="eyebrow">Watching your attention</p>
             <h2 id="creature-title">Algorithm Creature</h2>
           </div>
           <span id="mood-badge" class="mood-badge">Happy</span>
         </div>
 
-        <dl class="stats-list">
-          <div>
-            <dt>Current mood</dt>
-            <dd id="mood-value">Happy</dd>
-          </div>
-          <div>
-            <dt>Total data points</dt>
-            <dd id="data-points">0</dd>
-          </div>
-          <div>
-            <dt>Growth stage</dt>
-            <dd id="growth-stage-value">Baby</dd>
-          </div>
-        </dl>
-
-        <section class="recommendations" aria-labelledby="recommendation-title">
-          <h3 id="recommendation-title">Current recommendations</h3>
-          <div id="recommendation-list"></div>
-        </section>
-
-        <section
-          id="diversity-panel"
-          class="diversity-panel state-balanced"
-          aria-labelledby="diversity-title"
-        >
-          <div class="diversity-heading">
-            <h3 id="diversity-title">Recommendation Diversity</h3>
-            <strong id="diversity-score">100.0%</strong>
-          </div>
-          <div class="diversity-status-row">
-            <span id="diversity-state" class="diversity-state">Balanced</span>
-            <span>Expected future recommendations</span>
-          </div>
-          <div
-            class="diversity-track"
-            role="progressbar"
-            aria-label="Recommendation diversity"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            aria-valuenow="100"
-          >
-            <div id="diversity-fill" class="diversity-fill"></div>
-          </div>
-          <p id="diversity-explanation" class="diversity-explanation">
-            Your recommendations are relatively balanced.
-          </p>
-
-          <div class="distribution-comparison" aria-label="Before and current recommendation distribution">
-            <div class="comparison-row">
-              <span>Before</span>
-              <div id="before-distribution" class="stacked-bar"></div>
-            </div>
-            <div class="comparison-row">
-              <span>Now</span>
-              <div id="current-distribution" class="stacked-bar"></div>
-            </div>
-            <div id="distribution-legend" class="distribution-legend"></div>
-          </div>
-
-          <p id="filter-bubble-reflection" class="filter-bubble-reflection" hidden aria-live="polite">
-            Your feed is becoming increasingly concentrated. What other types of content
-            might you be missing?
-          </p>
-          <p class="simulation-note">
-            This is a simplified simulation. Diversity describes the expected category mix,
-            not the exact posts currently visible.
-          </p>
-        </section>
-
-        <p class="panel-note">
-          Opening a post adds 1 data point. A reaction adds 2. Ten quiet seconds makes
-          the creature sad.
+        <p id="creature-speech" class="creature-speech" aria-live="polite">
+          Hi! Nice to meet you.
         </p>
+        <button id="end-experiment-button" class="end-experiment-button" type="button">
+          End Experiment
+        </button>
       </aside>
     </main>
 
     <dialog id="summary-dialog" class="summary-dialog" aria-labelledby="summary-title" aria-describedby="summary-description">
       <div class="summary-shell">
-        <p class="eyebrow">Experiment reflection</p>
-        <h2 id="summary-title">What did your attention teach the algorithm?</h2>
-        <p id="summary-description" class="summary-description"></p>
-
-        <dl id="summary-stats" class="summary-stats"></dl>
-
-        <section class="summary-distribution" aria-labelledby="summary-distribution-title">
-          <h3 id="summary-distribution-title">Before vs. now</h3>
-          <div class="comparison-row">
-            <span>Before</span>
-            <div id="summary-before-distribution" class="stacked-bar"></div>
+        <div class="summary-progress" aria-label="Reflection progress">
+          <span id="summary-step-label">1 of 3</span>
+          <div class="summary-progress-dots" aria-hidden="true">
+            <i class="is-current"></i><i></i><i></i>
           </div>
-          <div class="comparison-row">
-            <span>Now</span>
-            <div id="summary-current-distribution" class="stacked-bar"></div>
-          </div>
-          <div id="summary-distribution-legend" class="distribution-legend"></div>
+        </div>
+
+        <section class="summary-step is-current" data-summary-step="0">
+          <p class="eyebrow">Invisible data collection</p>
+          <h2 id="summary-title">You gave more than you realized.</h2>
+          <p id="summary-description" class="summary-description"></p>
+          <dl id="summary-stats" class="summary-stats"></dl>
+          <div id="attention-comparison" class="attention-comparison" aria-label="Active and passive data comparison"></div>
+          <p id="passive-attention-note" class="summary-insight" hidden></p>
         </section>
 
-        <p id="summary-tie-note" class="summary-tie-note" hidden></p>
-        <p class="summary-caveat">
-          This simplified experiment demonstrates one possible feedback loop. It is not
-          proof of how any particular real-world platform works.
-        </p>
-        <p class="summary-question">Did you shape the algorithm, or did the algorithm shape you?</p>
+        <section class="summary-step" data-summary-step="1" hidden>
+          <p class="eyebrow">How your feed changed</p>
+          <h2 id="summary-diversity-title">Your attention changed your feed.</h2>
+          <p id="diversity-summary" class="summary-description"></p>
+          <div class="summary-score-card">
+            <span>Expected future recommendation diversity</span>
+            <strong id="summary-diversity-score"></strong>
+          </div>
+          <section class="summary-distribution" aria-labelledby="summary-distribution-title">
+            <h3 id="summary-distribution-title">Before vs. now</h3>
+            <div class="comparison-row">
+              <span>Before</span>
+              <div id="summary-before-distribution" class="stacked-bar"></div>
+            </div>
+            <div class="comparison-row">
+              <span>Now</span>
+              <div id="summary-current-distribution" class="stacked-bar"></div>
+            </div>
+            <div id="summary-distribution-legend" class="distribution-legend"></div>
+          </section>
+        </section>
 
+        <section class="summary-step" data-summary-step="2" hidden>
+          <p class="eyebrow">The creature’s real purpose</p>
+          <h2 id="summary-purpose-title">You thought you were taking care of a pet. But it was collecting your attention.</h2>
+          <div id="summary-creature-snapshot" class="summary-creature-snapshot"></div>
+          <p class="summary-description">
+            The creature’s happiness and requests for attention were designed to encourage
+            more interaction. Each interaction gave the algorithm another opportunity to
+            learn about you.
+          </p>
+          <div id="behavior-reflections" class="behavior-reflections"></div>
+          <p class="summary-question">Did you shape the algorithm, or did the algorithm shape you?</p>
+          <p class="summary-caveat">
+            This project is a simplified educational simulation, not a reproduction of a
+            specific commercial recommendation algorithm.
+          </p>
+        </section>
+
+        <div class="summary-navigation">
+          <button id="summary-back-button" class="secondary-button" type="button" disabled>Back</button>
+          <button id="summary-next-button" type="button">Continue</button>
+        </div>
         <div class="summary-actions">
-          <button id="continue-browsing-button" class="secondary-button" type="button">
-            Continue Browsing
-          </button>
-          <button id="new-experiment-button" type="button">Start a New Experiment</button>
+          <button id="continue-browsing-button" class="quiet-button" type="button">Continue Browsing</button>
+          <button id="new-experiment-button" class="quiet-button" type="button">Start a New Experiment</button>
         </div>
       </div>
     </dialog>
 
-    <script src="script.js?v=6"></script>
+    <script src="script.js?v=7"></script>
   </body>
 </html>

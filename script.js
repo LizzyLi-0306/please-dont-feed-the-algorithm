@@ -84,10 +84,7 @@ const detailAvatar = document.querySelector("#detail-avatar");
 const detailAuthor = document.querySelector("#detail-author");
 const detailLikeCount = document.querySelector("#detail-like-count");
 const detailDescription = document.querySelector("#detail-description");
-const recommendationList = document.querySelector("#recommendation-list");
-const moodValue = document.querySelector("#mood-value");
 const moodBadge = document.querySelector("#mood-badge");
-const dataPointsValue = document.querySelector("#data-points");
 const likeButton = document.querySelector("#like-button");
 const notInterestedButton = document.querySelector("#not-interested-button");
 const reactionStatus = document.querySelector("#reaction-status");
@@ -97,26 +94,24 @@ const creatureMouth = document.querySelector("#creature-mouth");
 const creatureMouthTarget = document.querySelector("#creature-mouth-target");
 const creatureDescription = document.querySelector("#creature-svg-description");
 const creatureStageLabel = document.querySelector("#creature-stage-label");
-const growthStageValue = document.querySelector("#growth-stage-value");
+const creatureSpeech = document.querySelector("#creature-speech");
 const categoryToggle = document.querySelector("#category-toggle");
 const appShell = document.querySelector(".app-shell");
-const diversityPanel = document.querySelector("#diversity-panel");
-const diversityScoreValue = document.querySelector("#diversity-score");
-const diversityStateValue = document.querySelector("#diversity-state");
-const diversityFill = document.querySelector("#diversity-fill");
-const diversityTrack = document.querySelector(".diversity-track");
-const diversityExplanation = document.querySelector("#diversity-explanation");
-const filterBubbleReflection = document.querySelector("#filter-bubble-reflection");
-const beforeDistribution = document.querySelector("#before-distribution");
-const currentDistribution = document.querySelector("#current-distribution");
-const distributionLegend = document.querySelector("#distribution-legend");
 const summaryDialog = document.querySelector("#summary-dialog");
 const summaryDescription = document.querySelector("#summary-description");
 const summaryStats = document.querySelector("#summary-stats");
-const summaryTieNote = document.querySelector("#summary-tie-note");
 const summaryBeforeDistribution = document.querySelector("#summary-before-distribution");
 const summaryCurrentDistribution = document.querySelector("#summary-current-distribution");
 const summaryDistributionLegend = document.querySelector("#summary-distribution-legend");
+const attentionComparison = document.querySelector("#attention-comparison");
+const passiveAttentionNote = document.querySelector("#passive-attention-note");
+const diversitySummary = document.querySelector("#diversity-summary");
+const summaryDiversityScore = document.querySelector("#summary-diversity-score");
+const summaryCreatureSnapshot = document.querySelector("#summary-creature-snapshot");
+const behaviorReflections = document.querySelector("#behavior-reflections");
+const summaryStepLabel = document.querySelector("#summary-step-label");
+const summaryBackButton = document.querySelector("#summary-back-button");
+const summaryNextButton = document.querySelector("#summary-next-button");
 
 let weights = { ...startingWeights };
 let dataPoints = 0;
@@ -137,6 +132,13 @@ let summaryReturnFocus = null;
 let summaryFeedScrollTop = 0;
 let summaryPageScrollY = 0;
 let experimentStats = createInitialStatistics();
+let summarySnapshot = null;
+let currentSummaryStep = 0;
+let dwellObserver = null;
+let dwellEpisode = null;
+let dwellTimer = null;
+let dwellEvaluationFrame = null;
+let dwellPauseReasons = new Set();
 
 const creatureBodies = {
   baby: "M64 72 Q64 42 94 42 H146 Q176 42 176 72 V150 Q176 178 148 178 H92 Q64 178 64 150 Z",
@@ -172,9 +174,8 @@ function getDisplayedLikes(post) {
 }
 
 function getCardAspectRatio(entryIndex) {
-  const rowRatios = ["4 / 5", "3 / 2", "1 / 1"];
-  const rowIndex = Math.floor(entryIndex / 2);
-  return rowRatios[rowIndex % rowRatios.length];
+  const ratios = ["4 / 5", "1 / 1", "4 / 5"];
+  return ratios[entryIndex % ratios.length];
 }
 
 function enableImageFallback(image) {
@@ -193,6 +194,11 @@ function createInitialStatistics() {
     openings: 0,
     likes: 0,
     notInterested: 0,
+    dwellEvents: 0,
+    fiveSecondDwellRewards: 0,
+    tenSecondDwellRewards: 0,
+    dwellDataPoints: 0,
+    initialDiversity: calculateDiversity(startingWeights),
     lowestDiversity: 100,
     enteredFilterBubble: false
   };
@@ -286,31 +292,9 @@ function renderDistributionComparison(
 function renderDiversity() {
   const score = calculateDiversity();
   const state = getDiversityState(score);
-  const displayedScore = formatDiversityScore(score, state);
 
   experimentStats.lowestDiversity = Math.min(experimentStats.lowestDiversity, score);
-  if (state === "Filter Bubble" && !experimentStats.enteredFilterBubble) {
-    experimentStats.enteredFilterBubble = true;
-    filterBubbleReflection.hidden = false;
-  }
-
-  diversityPanel.classList.remove(
-    "state-balanced",
-    "state-narrowing",
-    "state-filter-bubble"
-  );
-  diversityPanel.classList.add(`state-${state.toLowerCase().replace(" ", "-")}`);
-  diversityScoreValue.textContent = `${displayedScore}%`;
-  diversityStateValue.textContent = state;
-  diversityFill.style.width = `${score}%`;
-  diversityTrack.setAttribute("aria-valuenow", displayedScore);
-  diversityTrack.setAttribute("aria-valuetext", `${displayedScore} percent, ${state}`);
-  diversityExplanation.textContent = getDiversityMessage(state);
-  renderDistributionComparison(
-    beforeDistribution,
-    currentDistribution,
-    distributionLegend
-  );
+  if (state === "Filter Bubble") experimentStats.enteredFilterBubble = true;
 }
 
 function getGrowthStage(points) {
@@ -355,8 +339,28 @@ function updateCreatureAppearance() {
   const categoryLabel = dominantCategory || "Neutral";
   const stageLabel = growthStage === "overfed" ? "Overfed" : growthStage[0].toUpperCase() + growthStage.slice(1);
   creatureStageLabel.textContent = `${stageLabel} · ${categoryLabel}`;
-  growthStageValue.textContent = stageLabel;
+  creatureSpeech.textContent = getCreatureMessage(growthStage, mood);
   creatureDescription.textContent = `A ${mood.toLowerCase()} ${growthStage} algorithm creature with a ${categoryLabel.toLowerCase()} color.`;
+}
+
+function getCreatureMessage(stage, currentMood) {
+  if (currentMood === "Sad") {
+    const sadMessages = {
+      baby: "Where did you go?",
+      growing: "Stay a little longer?",
+      large: "Come back. I want more.",
+      overfed: "Don’t leave. I need more."
+    };
+    return sadMessages[stage];
+  }
+
+  const happyMessages = {
+    baby: dataPoints > 0 ? "I’m happy to see you." : "Hi! Nice to meet you.",
+    growing: "I like your attention.",
+    large: "Just one more post?",
+    overfed: "Keep scrolling. I’m still hungry."
+  };
+  return happyMessages[stage];
 }
 
 function playFeedingAnimation(sourceElement, particleCount) {
@@ -517,6 +521,7 @@ function renderFeed() {
   feedEntries.forEach((post, index) => fragment.append(createCard(post, index)));
   feedList.replaceChildren(fragment);
   feedCount.textContent = `${feedEntries.length} cards`;
+  observeFeedCards();
 }
 
 function markVisibleEntriesAsSeen() {
@@ -554,7 +559,9 @@ function appendWeightedPosts(amount = 6) {
   for (let index = 0; index < amount; index += 1) {
     const post = chooseNewPost();
     feedEntries.push(post);
-    feedList.append(createCard(post, feedEntries.length - 1));
+    const card = createCard(post, feedEntries.length - 1);
+    feedList.append(card);
+    dwellObserver?.observe(card);
   }
 
   feedCount.textContent = `${feedEntries.length} cards`;
@@ -562,27 +569,19 @@ function appendWeightedPosts(amount = 6) {
 }
 
 function renderCreature() {
-  const percentages = getPercentages();
-  moodValue.textContent = mood;
   moodBadge.textContent = mood;
-  dataPointsValue.textContent = dataPoints;
-
-  recommendationList.innerHTML = categories
-    .map(
-      (category) => `
-        <div class="recommendation-row">
-          <span>${category}</span>
-          <strong>${percentages[category]}%</strong>
-          <div class="weight-track" aria-hidden="true">
-            <div class="weight-fill category-${category.toLowerCase()}" style="width: ${percentages[category]}%"></div>
-          </div>
-        </div>
-      `
-    )
-    .join("");
-
   updateCreatureAppearance();
   renderDiversity();
+  const expectedDataPoints =
+    experimentStats.openings +
+    experimentStats.likes * 2 +
+    experimentStats.notInterested * 2 +
+    experimentStats.dwellDataPoints;
+  document.body.dataset.dataPointEquationValid = String(dataPoints === expectedDataPoints);
+  document.body.dataset.dataPoints = String(dataPoints);
+  document.body.dataset.dwellDataPoints = String(experimentStats.dwellDataPoints);
+  document.body.dataset.dwellEvents = String(experimentStats.dwellEvents);
+  document.body.dataset.weights = JSON.stringify(weights);
 }
 
 function setMood(nextMood) {
@@ -614,6 +613,182 @@ function adjustWeight(category, amount) {
   renderCreature();
 }
 
+function getVisibleCardMetric(card) {
+  const cardBounds = card.getBoundingClientRect();
+  const panelBounds = feedPanel.getBoundingClientRect();
+  const visibleTop = Math.max(0, panelBounds.top, cardBounds.top);
+  const visibleBottom = Math.min(window.innerHeight, panelBounds.bottom, cardBounds.bottom);
+  const visibleHeight = Math.max(0, visibleBottom - visibleTop);
+  const ratio = cardBounds.height > 0 ? visibleHeight / cardBounds.height : 0;
+  const availableHeight = Math.max(
+    1,
+    Math.min(window.innerHeight, panelBounds.bottom) - Math.max(0, panelBounds.top)
+  );
+  const tallCardFallback =
+    cardBounds.height > availableHeight && visibleHeight >= availableHeight * 0.55;
+  return { ratio, visibleHeight, eligible: ratio >= 0.5 || tallCardFallback };
+}
+
+function choosePrimaryVisibleCard() {
+  const cards = [...feedList.querySelectorAll(".post-card")];
+  const currentCard = dwellEpisode?.sourceType === "feed" ? dwellEpisode.element : null;
+
+  if (currentCard?.isConnected) {
+    const currentMetric = getVisibleCardMetric(currentCard);
+    if (currentMetric.ratio >= 0.35) return currentCard;
+  }
+
+  return cards
+    .map((card) => ({ card, ...getVisibleCardMetric(card) }))
+    .filter((candidate) => candidate.eligible)
+    .sort((a, b) => b.ratio - a.ratio || b.visibleHeight - a.visibleHeight)[0]?.card || null;
+}
+
+function getDwellElapsed(episode = dwellEpisode) {
+  if (!episode) return 0;
+  const activeElapsed = episode.startedAt === null ? 0 : performance.now() - episode.startedAt;
+  return episode.accumulatedMs + activeElapsed;
+}
+
+function stopDwellClock() {
+  window.clearInterval(dwellTimer);
+  dwellTimer = null;
+  if (dwellEpisode && dwellEpisode.startedAt !== null) {
+    dwellEpisode.accumulatedMs += performance.now() - dwellEpisode.startedAt;
+    dwellEpisode.startedAt = null;
+  }
+}
+
+function startDwellClock() {
+  if (!dwellEpisode || dwellPauseReasons.size || document.hidden || isExperimentPaused) return;
+  if (dwellEpisode.awardedFive && dwellEpisode.awardedTen) return;
+  if (dwellEpisode.startedAt === null) dwellEpisode.startedAt = performance.now();
+  window.clearInterval(dwellTimer);
+  dwellTimer = window.setInterval(checkDwellThresholds, 200);
+  checkDwellThresholds();
+}
+
+function endDwellEpisode() {
+  stopDwellClock();
+  dwellEpisode = null;
+  delete document.body.dataset.dwellPostId;
+  delete document.body.dataset.dwellSource;
+}
+
+function beginDwellEpisode(post, sourceType, element) {
+  const canContinueSameEpisode =
+    dwellEpisode?.postId === post.id &&
+    (dwellEpisode.element === element || dwellEpisode.sourceType !== sourceType);
+
+  if (!canContinueSameEpisode) {
+    endDwellEpisode();
+    dwellEpisode = {
+      postId: post.id,
+      category: post.category,
+      sourceType,
+      element,
+      accumulatedMs: 0,
+      startedAt: null,
+      awardedFive: false,
+      awardedTen: false,
+      countedEvent: false
+    };
+  } else {
+    stopDwellClock();
+    dwellEpisode.sourceType = sourceType;
+    dwellEpisode.element = element;
+  }
+
+  document.body.dataset.dwellPostId = String(post.id);
+  document.body.dataset.dwellSource = sourceType;
+
+  startDwellClock();
+}
+
+function awardDwellReward(threshold) {
+  if (!dwellEpisode || isExperimentPaused || document.hidden) return;
+  const isFiveSecondReward = threshold === 5;
+  const rewardKey = isFiveSecondReward ? "awardedFive" : "awardedTen";
+  if (dwellEpisode[rewardKey]) return;
+
+  dwellEpisode[rewardKey] = true;
+  if (!dwellEpisode.countedEvent) {
+    dwellEpisode.countedEvent = true;
+    experimentStats.dwellEvents += 1;
+  }
+  if (isFiveSecondReward) experimentStats.fiveSecondDwellRewards += 1;
+  else experimentStats.tenSecondDwellRewards += 1;
+  experimentStats.dwellDataPoints += 1;
+
+  adjustWeight(dwellEpisode.category, isFiveSecondReward ? 0.1 : 0.15);
+  addData(1);
+  playFeedingAnimation(dwellEpisode.element, 1);
+}
+
+function checkDwellThresholds() {
+  if (!dwellEpisode || dwellPauseReasons.size || document.hidden || isExperimentPaused) return;
+  const elapsed = getDwellElapsed();
+  if (elapsed >= 5_000) awardDwellReward(5);
+  if (elapsed >= 10_000) {
+    awardDwellReward(10);
+    stopDwellClock();
+  }
+}
+
+function evaluatePrimaryFeedPost() {
+  dwellEvaluationFrame = null;
+  if (feedView.hidden || isExperimentPaused || document.hidden) return;
+  const primaryCard = choosePrimaryVisibleCard();
+  if (!primaryCard) {
+    if (dwellEpisode?.sourceType === "feed") endDwellEpisode();
+    return;
+  }
+  const post = getPostById(Number(primaryCard.dataset.postId));
+  beginDwellEpisode(post, "feed", primaryCard);
+}
+
+function scheduleDwellEvaluation() {
+  if (dwellEvaluationFrame !== null) return;
+  dwellEvaluationFrame = window.requestAnimationFrame(evaluatePrimaryFeedPost);
+}
+
+function observeFeedCards() {
+  dwellObserver?.disconnect();
+  if (!("IntersectionObserver" in window)) {
+    window.requestAnimationFrame(scheduleDwellEvaluation);
+    return;
+  }
+  dwellObserver = new IntersectionObserver(scheduleDwellEvaluation, {
+    threshold: [0, 0.35, 0.5, 0.75, 1]
+  });
+  feedList.querySelectorAll(".post-card").forEach((card) => dwellObserver.observe(card));
+  window.requestAnimationFrame(scheduleDwellEvaluation);
+}
+
+function pauseDwellTracking(reason) {
+  dwellPauseReasons.add(reason);
+  stopDwellClock();
+}
+
+function resumeDwellTracking(reason) {
+  dwellPauseReasons.delete(reason);
+  if (dwellPauseReasons.size) return;
+  if (!detailView.hidden && selectedPost) {
+    beginDwellEpisode(selectedPost, "detail", detailImage);
+  } else {
+    scheduleDwellEvaluation();
+  }
+}
+
+function resetDwellTracking() {
+  window.cancelAnimationFrame(dwellEvaluationFrame);
+  dwellEvaluationFrame = null;
+  dwellPauseReasons = new Set();
+  endDwellEpisode();
+  dwellObserver?.disconnect();
+  dwellObserver = null;
+}
+
 function renderReactionState() {
   const savedReaction = selectedPost ? reactions.get(selectedPost.id) : null;
   const hasReaction = Boolean(savedReaction);
@@ -634,6 +809,7 @@ function renderReactionState() {
 
 function openPost(post, entryIndex, sourceElement) {
   if (isExperimentPaused) return;
+  pauseDwellTracking("view-transition");
   experimentStats.openings += 1;
   playFeedingAnimation(sourceElement, 1);
   selectedPost = post;
@@ -658,6 +834,8 @@ function openPost(post, entryIndex, sourceElement) {
   renderReactionState();
   adjustWeight(post.category, 0.12);
   addData(1);
+  beginDwellEpisode(post, "detail", detailImage);
+  resumeDwellTracking("view-transition");
 }
 
 function reactToPost(kind, sourceElement) {
@@ -681,6 +859,8 @@ function reactToPost(kind, sourceElement) {
 
 function showFeed() {
   const returnEntryIndex = selectedEntryIndex;
+  const returnPost = selectedPost;
+  pauseDwellTracking("view-transition");
   recordActivity();
   detailView.hidden = true;
   feedView.hidden = false;
@@ -694,10 +874,15 @@ function showFeed() {
       .querySelector(`[data-entry-index="${returnEntryIndex}"]`)
       ?.focus({ preventScroll: true });
     markVisibleEntriesAsSeen();
+    const returnCard = feedList.querySelector(`[data-entry-index="${returnEntryIndex}"]`);
+    if (returnCard && returnPost) beginDwellEpisode(returnPost, "feed", returnCard);
+    resumeDwellTracking("view-transition");
+    scheduleDwellEvaluation();
   });
 }
 
 function resetExperiment() {
+  resetDwellTracking();
   isExperimentPaused = false;
   weights = { ...startingWeights };
   dataPoints = 0;
@@ -710,10 +895,11 @@ function resetExperiment() {
   savedPageScrollY = 0;
   previousDominantCategory = null;
   experimentStats = createInitialStatistics();
+  summarySnapshot = null;
+  currentSummaryStep = 0;
   categoryToggle.checked = false;
   appShell.classList.remove("show-categories");
   document.body.classList.remove("summary-open");
-  filterBubbleReflection.hidden = true;
   window.clearTimeout(eatingTimer);
   creatureBox.classList.remove("is-eating");
   document.querySelectorAll(".data-particle").forEach((particle) => particle.remove());
@@ -725,7 +911,10 @@ function resetExperiment() {
   renderFeed();
   renderCreature();
   restartIdleTimer();
-  window.requestAnimationFrame(markVisibleEntriesAsSeen);
+  window.requestAnimationFrame(() => {
+    markVisibleEntriesAsSeen();
+    scheduleDwellEvaluation();
+  });
 }
 
 function handleFeedScroll() {
@@ -734,6 +923,7 @@ function handleFeedScroll() {
   if (feedView.hidden) return;
 
   markVisibleEntriesAsSeen();
+  scheduleDwellEvaluation();
 
   const distanceFromBottom = feedPanel.scrollHeight - feedPanel.scrollTop - feedPanel.clientHeight;
   if (distanceFromBottom < 240) appendWeightedPosts();
@@ -745,6 +935,7 @@ function handlePageScroll() {
   if (feedView.hidden) return;
 
   markVisibleEntriesAsSeen();
+  scheduleDwellEvaluation();
 
   const distanceFromBottom =
     document.documentElement.scrollHeight - window.scrollY - window.innerHeight;
@@ -762,63 +953,158 @@ function formatStageLabel(stage) {
   return stage === "overfed" ? "Overfed" : stage[0].toUpperCase() + stage.slice(1);
 }
 
-function renderExperimentSummary() {
-  const finalScore = calculateDiversity();
-  const finalState = getDiversityState(finalScore);
-  const dominantCategory = getDominantCategory(weights, previousDominantCategory);
-  const currentProbabilities = getProbabilityMap();
-  const growthStage = formatStageLabel(getGrowthStage(dataPoints));
-  const lowestState = getDiversityState(experimentStats.lowestDiversity);
-  const expectedDataPoints =
-    experimentStats.openings +
-    experimentStats.likes * 2 +
-    experimentStats.notInterested * 2;
+function createExperimentSnapshot() {
+  const finalDiversity = calculateDiversity();
+  const finalState = getDiversityState(finalDiversity);
+  return {
+    dataPoints,
+    weights: { ...weights },
+    probabilities: getProbabilityMap(),
+    stats: { ...experimentStats },
+    initialDiversity: experimentStats.initialDiversity,
+    finalDiversity,
+    finalState,
+    finalStage: getGrowthStage(dataPoints),
+    dominantCategory: getDominantCategory(weights, previousDominantCategory)
+  };
+}
 
-  summaryDescription.textContent =
-    finalState === "Balanced"
-      ? "You fed the algorithm while maintaining a relatively balanced recommendation distribution."
-      : "Your interactions gradually concentrated the recommendation distribution.";
+function renderAttentionComparison(activePoints, passivePoints) {
+  const total = Math.max(1, activePoints + passivePoints);
+  attentionComparison.innerHTML = `
+    <div class="attention-row">
+      <span>Active choices</span>
+      <div class="attention-track"><i style="width: ${(activePoints / total) * 100}%"></i></div>
+      <strong>${activePoints}</strong>
+    </div>
+    <div class="attention-row passive">
+      <span>Passive attention</span>
+      <div class="attention-track"><i style="width: ${(passivePoints / total) * 100}%"></i></div>
+      <strong>${passivePoints}</strong>
+    </div>
+  `;
+}
 
+function cloneCreatureForSummary() {
+  const clone = creatureBox.cloneNode(true);
+  const idMap = new Map();
+  clone.querySelectorAll("[id]").forEach((element) => {
+    const oldId = element.id;
+    const newId = `summary-${oldId}`;
+    idMap.set(oldId, newId);
+    element.id = newId;
+  });
+  clone.querySelectorAll("*").forEach((element) => {
+    for (const attribute of ["aria-labelledby", "aria-describedby"]) {
+      if (element.hasAttribute(attribute)) {
+        element.setAttribute(
+          attribute,
+          element
+            .getAttribute(attribute)
+            .split(" ")
+            .map((id) => idMap.get(id) || id)
+            .join(" ")
+        );
+      }
+    }
+    for (const attribute of ["fill", "stroke"]) {
+      const value = element.getAttribute(attribute);
+      const match = value?.match(/^url\(#(.+)\)$/);
+      if (match && idMap.has(match[1])) {
+        element.setAttribute(attribute, `url(#${idMap.get(match[1])})`);
+      }
+    }
+  });
+  clone.removeAttribute("id");
+  clone.classList.add("summary-creature-box");
+  clone.querySelector(".creature-stage-label")?.remove();
+  summaryCreatureSnapshot.replaceChildren(clone);
+}
+
+function getBehaviorReflectionMessages(snapshot) {
+  const messages = [];
+  if (snapshot.stats.likes === 0 && snapshot.stats.dwellDataPoints > 0) {
+    messages.push("You never pressed Like, but your attention still provided information.");
+  }
+  if (snapshot.finalDiversity < 50) {
+    messages.push("Your interactions gradually narrowed your expected future recommendations.");
+  }
+  if (snapshot.finalStage === "overfed" && snapshot.finalDiversity >= 80) {
+    messages.push("Your recommendations remained relatively balanced, but the algorithm still collected a large amount of data.");
+  }
+  if (snapshot.dataPoints < 5) {
+    messages.push("You provided limited information, so the algorithm had less evidence from which to adapt.");
+  }
+  if (!messages.length) {
+    messages.push("Your active choices and passive attention both contributed to the recommendation model.");
+  }
+  return messages.slice(0, 2);
+}
+
+function renderExperimentSummary(snapshot) {
+  const openingPoints = snapshot.stats.openings;
+  const likePoints = snapshot.stats.likes * 2;
+  const notInterestedPoints = snapshot.stats.notInterested * 2;
+  const dwellPoints = snapshot.stats.dwellDataPoints;
+  const activePoints = openingPoints + likePoints + notInterestedPoints;
+  const expectedDataPoints = activePoints + dwellPoints;
+
+  summaryDescription.textContent = `${snapshot.dataPoints} total data points were collected during this experiment.`;
   const summaryItems = [
-    ["Data points", dataPoints],
-    ["Post openings", experimentStats.openings],
-    ["Likes", experimentStats.likes],
-    ["Not interested", experimentStats.notInterested],
-    ["Growth stage", growthStage],
-    ["Dominant category", dominantCategory || "Neutral"],
-    ["Initial diversity", "100.0%"],
-    ["Final diversity", `${formatDiversityScore(finalScore, finalState)}% · ${finalState}`],
-    [
-      "Lowest diversity",
-      `${formatDiversityScore(experimentStats.lowestDiversity, lowestState)}%`
-    ]
+    ["Opening posts", openingPoints],
+    ["Likes", likePoints],
+    ["Not interested", notInterestedPoints],
+    ["Dwell time", dwellPoints],
+    ["Awarded dwell episodes", snapshot.stats.dwellEvents],
+    ["5-second rewards", snapshot.stats.fiveSecondDwellRewards],
+    ["10-second rewards", snapshot.stats.tenSecondDwellRewards]
   ];
-
   summaryStats.innerHTML = summaryItems
-    .map(
-      ([label, value]) => `
-        <div>
-          <dt>${label}</dt>
-          <dd>${value}</dd>
-        </div>
-      `
-    )
+    .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`)
     .join("");
   summaryStats.dataset.expectedDataPoints = expectedDataPoints;
+  renderAttentionComparison(activePoints, dwellPoints);
 
+  passiveAttentionNote.hidden = dwellPoints === 0;
+  passiveAttentionNote.textContent = dwellPoints
+    ? "You didn’t have to click Like to feed the algorithm. Simply staying on a post also provided information."
+    : "";
+
+  summaryDiversityScore.textContent = `${formatDiversityScore(snapshot.finalDiversity, snapshot.finalState)}% · ${snapshot.finalState}`;
+  diversitySummary.textContent =
+    snapshot.finalState === "Balanced"
+      ? "Your expected future recommendations remained relatively balanced. A filter bubble is not an inevitable outcome."
+      : snapshot.finalState === "Narrowing"
+        ? "Your expected future recommendations became more concentrated, although they did not reach the Filter Bubble threshold."
+        : "Your expected future recommendations became concentrated enough to enter the Filter Bubble range.";
   renderDistributionComparison(
     summaryBeforeDistribution,
     summaryCurrentDistribution,
     summaryDistributionLegend,
-    currentProbabilities
+    snapshot.probabilities
   );
 
-  const leaders = getCurrentLeaders();
-  const retainedColorDuringTie = leaders.length > 1 && dominantCategory;
-  summaryTieNote.hidden = !retainedColorDuringTie;
-  summaryTieNote.textContent = retainedColorDuringTie
-    ? `The current weights are tied. The creature keeps ${dominantCategory} as its color because that was the last unique leader.`
-    : "";
+  cloneCreatureForSummary();
+  behaviorReflections.innerHTML = getBehaviorReflectionMessages(snapshot)
+    .map((message) => `<p>${message}</p>`)
+    .join("");
+}
+
+function showSummaryStep(step) {
+  currentSummaryStep = Math.max(0, Math.min(2, step));
+  const headings = ["summary-title", "summary-diversity-title", "summary-purpose-title"];
+  document.querySelectorAll(".summary-step").forEach((section, index) => {
+    const isCurrent = index === currentSummaryStep;
+    section.hidden = !isCurrent;
+    section.classList.toggle("is-current", isCurrent);
+  });
+  document.querySelectorAll(".summary-progress-dots i").forEach((dot, index) => {
+    dot.classList.toggle("is-current", index === currentSummaryStep);
+  });
+  summaryStepLabel.textContent = `${currentSummaryStep + 1} of 3`;
+  summaryBackButton.disabled = currentSummaryStep === 0;
+  summaryNextButton.hidden = currentSummaryStep === 2;
+  summaryDialog.setAttribute("aria-labelledby", headings[currentSummaryStep]);
 }
 
 function clearTemporaryFeedingEffects() {
@@ -834,15 +1120,18 @@ function openExperimentSummary() {
   if (summaryDialog.open) return;
 
   isExperimentPaused = true;
+  pauseDwellTracking("summary");
   window.clearTimeout(idleTimer);
   summaryFeedScrollTop = feedPanel.scrollTop;
   summaryPageScrollY = window.scrollY;
   summaryReturnFocus = document.activeElement;
   clearTemporaryFeedingEffects();
-  renderExperimentSummary();
+  summarySnapshot = createExperimentSnapshot();
+  renderExperimentSummary(summarySnapshot);
+  showSummaryStep(0);
   document.body.classList.add("summary-open");
   summaryDialog.showModal();
-  document.querySelector("#continue-browsing-button").focus();
+  summaryNextButton.focus();
 }
 
 function continueBrowsing() {
@@ -854,9 +1143,14 @@ function continueBrowsing() {
   restartIdleTimer();
 
   window.requestAnimationFrame(() => {
+    summaryReturnFocus?.focus({ preventScroll: true });
     feedPanel.scrollTop = summaryFeedScrollTop;
     window.scrollTo(0, summaryPageScrollY);
-    summaryReturnFocus?.focus({ preventScroll: true });
+    window.requestAnimationFrame(() => {
+      feedPanel.scrollTop = summaryFeedScrollTop;
+      window.scrollTo(0, summaryPageScrollY);
+      resumeDwellTracking("summary");
+    });
   });
 }
 
@@ -883,6 +1177,15 @@ document
 document
   .querySelector("#new-experiment-button")
   .addEventListener("click", startNewExperiment);
+summaryBackButton.addEventListener("click", () => {
+  showSummaryStep(currentSummaryStep - 1);
+  summaryBackButton.focus();
+});
+summaryNextButton.addEventListener("click", () => {
+  showSummaryStep(currentSummaryStep + 1);
+  if (!summaryNextButton.hidden) summaryNextButton.focus();
+  else summaryBackButton.focus();
+});
 summaryDialog.addEventListener("cancel", (event) => {
   event.preventDefault();
   continueBrowsing();
@@ -893,6 +1196,11 @@ categoryToggle.addEventListener("change", () => {
 });
 feedPanel.addEventListener("scroll", handleFeedScroll, { passive: true });
 window.addEventListener("scroll", handlePageScroll, { passive: true });
+window.addEventListener("resize", scheduleDwellEvaluation, { passive: true });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pauseDwellTracking("hidden-tab");
+  else resumeDwellTracking("hidden-tab");
+});
 
 enableImageFallback(detailImage);
 enableImageFallback(detailAvatar);
