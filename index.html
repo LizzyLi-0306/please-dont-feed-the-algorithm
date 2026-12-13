@@ -5,23 +5,33 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="A wireframe experiment showing how engagement changes an algorithmic feed."
+      content="An interactive educational simulation exploring how attention, behavioral data, and recommendation algorithms shape our social media experience."
     />
+    <meta name="author" content="Sixuan Li and Yu Chen" />
     <title>Please Don’t Feed the Algorithm</title>
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=7" />
+    <link rel="stylesheet" href="step9.css?v=1" />
   </head>
   <body>
     <main class="app-shell">
       <section class="feed-panel" aria-labelledby="page-title">
         <header class="feed-header">
           <div>
-            <p class="eyebrow">Behavior experiment</p>
+            <p class="eyebrow">An attention experiment</p>
             <h1 id="page-title">Please Don’t Feed the Algorithm</h1>
-            <p class="intro">
-              Open posts and react to them. Watch the mix of recommendations change.
+            <p class="intro">Browse as you normally would.</p>
+            <p class="privacy-note">
+              For this simulation, interactions and time spent viewing posts are measured
+              locally in your browser. No personal information is collected or transmitted.
             </p>
           </div>
-          <button id="reset-button" type="button">Reset</button>
+          <div class="header-actions">
+            <label class="category-toggle" for="category-toggle">
+              <input id="category-toggle" type="checkbox" />
+              <span>Show categories</span>
+            </label>
+            <button id="reset-button" class="quiet-button" type="button">Reset experiment</button>
+          </div>
         </header>
 
         <div id="feed-view" class="view" aria-live="polite">
@@ -34,62 +44,200 @@
         </div>
 
         <article id="detail-view" class="view detail-view" hidden aria-labelledby="detail-title">
+          <button id="back-button" class="back-button" type="button">← Back to feed</button>
+          <div class="detail-media image-frame">
+            <img id="detail-image" alt="" />
+            <span class="image-fallback" aria-hidden="true">Image unavailable</span>
+          </div>
+          <div class="detail-creator-row">
+            <img id="detail-avatar" class="creator-avatar" alt="" />
+            <div>
+              <strong id="detail-author"></strong>
+              <span id="detail-like-count" class="detail-like-count"></span>
+            </div>
+          </div>
           <p id="detail-category" class="category-label"></p>
           <h2 id="detail-title"></h2>
-          <div class="placeholder-content" aria-label="Placeholder post content">
-            <div></div>
-            <div></div>
-            <div></div>
-            <div></div>
-          </div>
-          <p>
-            This is a placeholder detail view. The algorithm has recorded that you opened
-            this post.
-          </p>
+          <p id="detail-description" class="detail-description"></p>
           <div class="detail-actions">
-            <button id="like-button" type="button">Like</button>
-            <button id="not-interested-button" type="button">Not interested</button>
-            <button id="back-button" type="button">Back to feed</button>
+            <button id="like-button" type="button">♥ Like</button>
+            <button id="not-interested-button" class="secondary-button" type="button">
+              Not interested
+            </button>
           </div>
+          <p id="reaction-status" class="reaction-status" aria-live="polite"></p>
         </article>
       </section>
 
       <aside class="creature-panel" aria-labelledby="creature-title">
-        <div class="creature-box" aria-hidden="true">
-          <span>Algorithm Creature</span>
+        <div
+          id="creature-box"
+          class="creature-box mood-happy stage-baby"
+          data-category="neutral"
+          data-stage="baby"
+        >
+          <svg
+            id="algorithm-creature"
+            class="creature-svg"
+            viewBox="0 0 240 220"
+            role="img"
+            aria-labelledby="creature-svg-title creature-svg-description"
+          >
+            <title id="creature-svg-title">Algorithm Creature</title>
+            <desc id="creature-svg-description">
+              A happy baby algorithm creature with a neutral purple color.
+            </desc>
+            <defs>
+              <linearGradient id="creature-gradient" x1="0" y1="0" x2="1" y2="1">
+                <stop class="creature-gradient-start" offset="0%" />
+                <stop class="creature-gradient-end" offset="100%" />
+              </linearGradient>
+            </defs>
+
+            <g id="creature-stage-group">
+              <g id="creature-mood-group">
+                <g id="creature-core">
+                  <g class="mutation-parts" aria-hidden="true">
+                    <path class="mutation-horn mutation-horn-left" d="M70 69 L54 32 L89 55 Z" />
+                    <path class="mutation-horn mutation-horn-right" d="M170 69 L186 32 L151 55 Z" />
+                    <circle class="mutation-spot" cx="63" cy="114" r="8" />
+                    <circle class="mutation-spot" cx="178" cy="139" r="11" />
+                  </g>
+
+                  <path
+                    id="creature-body"
+                    class="creature-body"
+                    d="M64 72 Q64 42 94 42 H146 Q176 42 176 72 V150 Q176 178 148 178 H92 Q64 178 64 150 Z"
+                  />
+                  <path class="creature-arm creature-arm-left" d="M66 104 Q45 112 48 137" />
+                  <path class="creature-arm creature-arm-right" d="M174 104 Q195 112 192 137" />
+                  <path class="creature-leg" d="M93 173 V194" />
+                  <path class="creature-leg" d="M147 173 V194" />
+
+                  <g class="extra-eyes" aria-hidden="true">
+                    <circle class="creature-eye" cx="82" cy="93" r="9" />
+                    <circle class="creature-pupil" cx="82" cy="94" r="3" />
+                    <circle class="creature-eye" cx="158" cy="93" r="9" />
+                    <circle class="creature-pupil" cx="158" cy="94" r="3" />
+                  </g>
+
+                  <g class="main-eyes">
+                    <ellipse class="creature-eye" cx="99" cy="101" rx="12" ry="13" />
+                    <ellipse class="creature-eye" cx="141" cy="101" rx="12" ry="13" />
+                    <circle class="creature-pupil main-pupil" cx="99" cy="103" r="5" />
+                    <circle class="creature-pupil main-pupil" cx="141" cy="103" r="5" />
+                    <path class="sad-eyelid" d="M88 101 Q99 107 110 101" />
+                    <path class="sad-eyelid" d="M130 101 Q141 107 152 101" />
+                  </g>
+
+                  <path id="creature-mouth" class="creature-mouth" d="M98 129 Q120 146 142 129" />
+                  <ellipse
+                    id="creature-mouth-target"
+                    class="creature-open-mouth"
+                    cx="120"
+                    cy="135"
+                    rx="22"
+                    ry="15"
+                  />
+                  <path class="creature-tooth" d="M108 124 L114 136 L120 124 Z" />
+                  <path class="creature-tooth" d="M120 124 L126 136 L132 124 Z" />
+
+                  <g class="creature-tears" aria-hidden="true">
+                    <path class="creature-tear tear-left" d="M95 115 Q87 127 95 134 Q103 127 95 115 Z" />
+                    <path class="creature-tear tear-right" d="M145 115 Q137 127 145 134 Q153 127 145 115 Z" />
+                  </g>
+                </g>
+              </g>
+            </g>
+          </svg>
+          <span id="creature-stage-label" class="visually-hidden">Baby · Neutral</span>
         </div>
 
         <div class="creature-heading">
           <div>
-            <p class="eyebrow">Live status</p>
+            <p class="eyebrow">Watching your attention</p>
             <h2 id="creature-title">Algorithm Creature</h2>
           </div>
           <span id="mood-badge" class="mood-badge">Happy</span>
         </div>
 
-        <dl class="stats-list">
-          <div>
-            <dt>Current mood</dt>
-            <dd id="mood-value">Happy</dd>
-          </div>
-          <div>
-            <dt>Total data points</dt>
-            <dd id="data-points">0</dd>
-          </div>
-        </dl>
-
-        <section class="recommendations" aria-labelledby="recommendation-title">
-          <h3 id="recommendation-title">Current recommendations</h3>
-          <div id="recommendation-list"></div>
-        </section>
-
-        <p class="panel-note">
-          Opening a post adds 1 data point. A reaction adds 2. Ten quiet seconds makes
-          the creature sad.
+        <p id="creature-speech" class="creature-speech" aria-live="polite">
+          Hi! Nice to meet you.
         </p>
+        <button id="end-experiment-button" class="end-experiment-button" type="button">
+          End Experiment
+        </button>
       </aside>
     </main>
 
-    <script src="script.js"></script>
+    <dialog id="summary-dialog" class="summary-dialog" aria-labelledby="summary-title" aria-describedby="summary-description">
+      <div class="summary-shell">
+        <div class="summary-progress" aria-label="Reflection progress">
+          <span id="summary-step-label">1 of 3</span>
+          <div class="summary-progress-dots" aria-hidden="true">
+            <i class="is-current"></i><i></i><i></i>
+          </div>
+        </div>
+
+        <section class="summary-step is-current" data-summary-step="0">
+          <p class="eyebrow">Invisible data collection</p>
+          <h2 id="summary-title">You gave more than you realized.</h2>
+          <p id="summary-description" class="summary-description"></p>
+          <dl id="summary-stats" class="summary-stats"></dl>
+          <div id="attention-comparison" class="attention-comparison" aria-label="Active and passive data comparison"></div>
+          <p id="passive-attention-note" class="summary-insight" hidden></p>
+        </section>
+
+        <section class="summary-step" data-summary-step="1" hidden>
+          <p class="eyebrow">How your feed changed</p>
+          <h2 id="summary-diversity-title">Your attention changed your feed.</h2>
+          <p id="diversity-summary" class="summary-description"></p>
+          <div class="summary-score-card">
+            <span>Expected future recommendation diversity</span>
+            <strong id="summary-diversity-score"></strong>
+          </div>
+          <section class="summary-distribution" aria-labelledby="summary-distribution-title">
+            <h3 id="summary-distribution-title">Before vs. now</h3>
+            <div class="comparison-row">
+              <span>Before</span>
+              <div id="summary-before-distribution" class="stacked-bar"></div>
+            </div>
+            <div class="comparison-row">
+              <span>Now</span>
+              <div id="summary-current-distribution" class="stacked-bar"></div>
+            </div>
+            <div id="summary-distribution-legend" class="distribution-legend"></div>
+          </section>
+        </section>
+
+        <section class="summary-step" data-summary-step="2" hidden>
+          <p class="eyebrow">The creature’s real purpose</p>
+          <h2 id="summary-purpose-title">You thought you were taking care of a pet. But it was collecting your attention.</h2>
+          <div id="summary-creature-snapshot" class="summary-creature-snapshot"></div>
+          <p class="summary-description">
+            The creature’s happiness and requests for attention were designed to encourage
+            more interaction. Each interaction gave the algorithm another opportunity to
+            learn about you.
+          </p>
+          <div id="behavior-reflections" class="behavior-reflections"></div>
+          <p class="summary-question">Did you shape the algorithm, or did the algorithm shape you?</p>
+          <p class="summary-caveat">
+            This project is a simplified educational simulation, not a reproduction of a
+            specific commercial recommendation algorithm.
+          </p>
+        </section>
+
+        <div class="summary-navigation">
+          <button id="summary-back-button" class="secondary-button" type="button" disabled>Back</button>
+          <button id="summary-next-button" type="button">Continue</button>
+        </div>
+        <div class="summary-actions">
+          <button id="continue-browsing-button" class="quiet-button" type="button">Continue Browsing</button>
+          <button id="new-experiment-button" class="quiet-button" type="button">Start a New Experiment</button>
+        </div>
+      </div>
+    </dialog>
+
+    <script src="script.js?v=7"></script>
   </body>
 </html>
