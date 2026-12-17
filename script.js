@@ -124,6 +124,7 @@ let seenEntryCount = 0;
 let savedFeedScrollTop = 0;
 let savedPageScrollY = 0;
 let previousDominantCategory = null;
+let creatureCategory = null;
 let eatingTimer = null;
 let idleTimer = null;
 let isAppending = false;
@@ -329,18 +330,18 @@ function updateCreatureAppearance() {
   );
   creatureBox.classList.add(`mood-${mood.toLowerCase()}`, `stage-${growthStage}`);
   creatureBox.dataset.stage = growthStage;
-  creatureBox.dataset.category = dominantCategory || "neutral";
+  creatureBox.dataset.category = creatureCategory || "neutral";
   creatureBody.setAttribute("d", creatureBodies[growthStage]);
   creatureMouth.setAttribute(
     "d",
     creatureMouthShapes[growthStage][mood.toLowerCase()]
   );
 
-  const categoryLabel = dominantCategory || "Neutral";
   const stageLabel = growthStage === "overfed" ? "Overfed" : growthStage[0].toUpperCase() + growthStage.slice(1);
-  creatureStageLabel.textContent = `${stageLabel} · ${categoryLabel}`;
+  creatureStageLabel.textContent = `${stageLabel} · ${creatureCategory || "Transparent"}`;
   creatureSpeech.textContent = getCreatureMessage(growthStage, mood);
-  creatureDescription.textContent = `A ${mood.toLowerCase()} ${growthStage} algorithm creature with a ${categoryLabel.toLowerCase()} color.`;
+  const colorDescription = creatureCategory ? `in ${creatureCategory} colors` : "with a transparent body";
+  creatureDescription.textContent = `A ${mood.toLowerCase()} ${growthStage} algorithm creature ${colorDescription}.`;
 }
 
 function getCreatureMessage(stage, currentMood) {
@@ -372,7 +373,9 @@ function playFeedingAnimation(sourceElement, particleCount) {
     const targetBounds = creatureMouthTarget.getBoundingClientRect();
     const targetX = targetBounds.left + targetBounds.width / 2;
     const targetY = targetBounds.top + targetBounds.height / 2;
-    const particleColor = getComputedStyle(creatureBox).getPropertyValue("--creature-accent");
+    const particleColor = getComputedStyle(creatureBox).getPropertyValue(
+      creatureCategory ? "--creature-accent" : "--creature-dark"
+    );
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     creatureBox.classList.remove("is-eating");
@@ -488,13 +491,13 @@ function createCard(post, entryIndex) {
   updateCardReaction(card, post);
 
   card.addEventListener("click", () => openPost(post, entryIndex, card));
-  card.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      openPost(post, entryIndex, card);
-    }
-  });
 
+  card.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    openPost(post, entryIndex, card);
+  }
+});
   return card;
 }
 
@@ -811,6 +814,7 @@ function openPost(post, entryIndex, sourceElement) {
   if (isExperimentPaused) return;
   pauseDwellTracking("view-transition");
   experimentStats.openings += 1;
+  creatureCategory = post.category;
   playFeedingAnimation(sourceElement, 1);
   selectedPost = post;
   selectedEntryIndex = entryIndex;
@@ -841,6 +845,7 @@ function openPost(post, entryIndex, sourceElement) {
 function reactToPost(kind, sourceElement) {
   if (isExperimentPaused || !selectedPost || reactions.has(selectedPost.id)) return;
 
+  creatureCategory = selectedPost.category;
   reactions.set(selectedPost.id, kind);
   if (kind === "like") {
     experimentStats.likes += 1;
@@ -894,6 +899,7 @@ function resetExperiment() {
   savedFeedScrollTop = 0;
   savedPageScrollY = 0;
   previousDominantCategory = null;
+  creatureCategory = null;
   experimentStats = createInitialStatistics();
   summarySnapshot = null;
   currentSummaryStep = 0;

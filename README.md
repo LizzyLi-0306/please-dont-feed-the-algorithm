@@ -36,7 +36,7 @@ The visibility timer is an approximation of attention based on which post occupi
 
 ### Creature growth and personality
 
-The creature’s size and life stage depend on total data points. Its color reflects the currently dominant content category, and its mood changes with recent activity. Its increasingly data-hungry messages give the recommendation system a persuasive personality: it asks for attention because every behavior helps it learn.
+The creature’s size and life stage depend on total data points. It starts with a transparent body and takes on the category color of the last post you opened or reacted to. Its mood changes with recent activity. Its increasingly data-hungry messages give the recommendation system a persuasive personality: it asks for attention because every behavior helps it learn.
 
 Creature growth and recommendation diversity are intentionally independent. A visitor can produce a large, overfed creature while keeping the three category weights balanced, or produce a smaller creature inside a narrow feed.
 

@@ -246,9 +246,9 @@ h3 {
 }
 
 .creature-box {
-  --creature-light: #b9a7e8;
-  --creature-accent: #8f79cc;
-  --creature-dark: #574681;
+  --creature-light: transparent;
+  --creature-accent: transparent;
+  --creature-dark: #454545;
   display: grid;
   min-height: 260px;
   place-items: center;
